@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h4 class="mb-3">Registrasi Pelanggan</h4>
+        <form method="post">
+          <div class="mb-2"><label class="form-label">Nama</label><input name="nama" class="form-control" required></div>
+          <div class="mb-2"><label class="form-label">No. HP (unik)</label><input name="no_hp" class="form-control" required></div>
+          <div class="mb-2"><label class="form-label">Email</label><input name="email" type="email" class="form-control"></div>
+          <div class="mb-2"><label class="form-label">Alamat</label><input name="alamat" class="form-control"></div>
+          <div class="row g-2 mb-3">
+            <div class="col-md-5">
+              <label class="form-label">Identitas</label>
+              <select name="jenis_identitas" class="form-select">
+                <option>KTP</option><option>SIM</option><option>KARTU_PELAJAR</option><option>PASPOR</option>
+              </select>
+            </div>
+            <div class="col-md-7">
+              <label class="form-label">Nomor Identitas</label>
+              <input name="nomor_identitas" class="form-control" required>
+            </div>
+          </div>
+          <button class="btn btn-success w-100">Daftar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block content %}
+<h3 class="mb-3">Dashboard {{ user['role'] }}</h3>
+
+<h5>Daftar Lapangan</h5>
+<table class="table table-sm table-bordered bg-white mb-4">
+  <thead><tr><th>Kode</th><th>Nama</th><th>Jenis</th><th>Permukaan</th><th>Status</th></tr></thead>
+  <tbody>
+    {% for l in lapangan %}
+    <tr>
+      <td>{{ l.kode_lapangan }}</td><td>{{ l.nama_lapangan }}</td><td>{{ l.nama_jenis }}</td>
+      <td>{{ l.permukaan }}</td><td>{{ l.status }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if user['role'] == 'KASIR' %}
+<div class="card mb-4">
+  <div class="card-body">
+    <h5 class="card-title mb-3">Buat Pemesanan Baru (Cek Bentrok Q1)</h5>
+    <form method="post" action="{{ url_for('buat_pemesanan') }}" class="row g-2">
+      <div class="col-md-3">
+        <label class="form-label">Pelanggan</label>
+        <select name="id_pelanggan" class="form-select" required>
+          {% for pl in pelanggan_list %}
+            <option value="{{ pl.id_pelanggan }}">{{ pl.nama }} ({{ pl.no_hp }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Lapangan</label>
+        <select name="id_lapangan" class="form-select" required>
+          {% for l in lapangan if l.status == 'AKTIF' %}
+            <option value="{{ l.id_lapangan }}">{{ l.kode_lapangan }} - {{ l.nama_lapangan }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Tanggal Main</label>
+        <input type="date" name="tanggal_main" class="form-control"
+               min="{{ tanggal_min }}" max="{{ tanggal_max }}" value="{{ tanggal_min }}" required>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Jam Mulai</label>
+        <select name="jam_mulai" class="form-select" required>
+          {% for h in range(6, 23) %}
+            {% set jam = "%02d:00"|format(h) %}
+            <option value="{{ jam }}">{{ jam }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-1">
+        <label class="form-label">Durasi</label>
+        <select name="durasi_jam" class="form-select">
+          <option value="1">1j</option>
+          <option value="2">2j</option>
+          <option value="3">3j</option>
+          <option value="4">4j</option>
+        </select>
+      </div>
+      <div class="col-md-1 d-flex align-items-end">
+        <button class="btn btn-success w-100">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<h5>Pemesanan</h5>
+<table class="table table-sm table-bordered bg-white mb-4">
+  <thead>
+    <tr>
+      <th>ID</th>
+      {% if user['group'] != 'pelanggan' %}<th>Pelanggan</th><th>Petugas</th>{% endif %}
+      <th>Tanggal Main</th><th>Status</th>
+      {% if user['group'] == 'pelanggan' %}<th>Biaya Lapangan</th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in pesanan %}
+    <tr>
+      <td>{{ p.id_pemesanan }}</td>
+      {% if user['group'] != 'pelanggan' %}<td>{{ p.pelanggan }}</td><td>{{ p.petugas }}</td>{% endif %}
+      <td>{{ p.tanggal_main }}</td><td>{{ p.status }}</td>
+      {% if user['group'] == 'pelanggan' %}<td>Rp {{ "{:,.0f}".format(p.biaya_lapangan) }}</td>{% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if user['role'] == 'KASIR' %}
+<div class="card mb-4">
+  <div class="card-body">
+    <h5 class="card-title mb-3">Catat Pembayaran</h5>
+    <form method="post" action="{{ url_for('catat_pembayaran') }}" class="row g-2">
+      <div class="col-md-3">
+        <label class="form-label">ID Pemesanan</label>
+        <select name="id_pemesanan" class="form-select" required>
+          {% for p in pesanan if p.status in ('MENUNGGU_PEMBAYARAN', 'TERKONFIRMASI') %}
+            <option value="{{ p.id_pemesanan }}">#{{ p.id_pemesanan }} - {{ p.pelanggan }} ({{ p.status }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Jenis</label>
+        <select name="jenis_pembayaran" class="form-select">
+          <option>DP</option>
+          <option>PELUNASAN</option>
+          <option>LUNAS</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Metode</label>
+        <select name="metode" class="form-select">
+          <option>TUNAI</option>
+          <option>TRANSFER</option>
+          <option>QRIS</option>
+          <option>E-WALLET</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Nominal (Rp)</label>
+        <input type="number" name="nominal" step="100" min="100" class="form-control" required>
+      </div>
+      <div class="col-md-2 d-flex align-items-end">
+        <button class="btn btn-primary w-100">Bayar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h5 class="card-title mb-3">Batalkan Pemesanan & Hitung Refund</h5>
+    <form method="post" action="{{ url_for('catat_pembatalan') }}" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label">Pemesanan Aktif</label>
+        <select name="id_pemesanan" class="form-select" required>
+          {% for p in pesanan if p.status in ('MENUNGGU_PEMBAYARAN', 'TERKONFIRMASI') %}
+            <option value="{{ p.id_pemesanan }}">#{{ p.id_pemesanan }} - {{ p.pelanggan }} ({{ p.status }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Alasan</label>
+        <input type="text" name="alasan" class="form-control" required placeholder="cth: Berhalangan hadir">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Metode Refund</label>
+        <select name="metode_refund" class="form-select">
+          <option>TRANSFER</option>
+          <option>TUNAI</option>
+          <option>QRIS</option>
+          <option>E-WALLET</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" name="batal_perusahaan" value="1" id="batalPerusahaan">
+          <label class="form-check-label" for="batalPerusahaan">Refund 100% (venue)</label>
+        </div>
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-warning w-100">Batalkan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if user['group'] != 'pelanggan' %}
+<h5>Pemeliharaan Lapangan</h5>
+<table class="table table-sm table-bordered bg-white mb-4">
+  <thead><tr><th>ID</th><th>Lapangan</th><th>Teknisi</th><th>Jenis</th><th>Mulai</th><th>Status</th><th>Aksi</th></tr></thead>
+  <tbody>
+    {% for m in pemeliharaan %}
+    <tr>
+      <td>{{ m.id_pemeliharaan }}</td><td>{{ m.kode_lapangan }}</td><td>{{ m.teknisi }}</td>
+      <td>{{ m.jenis }}</td><td>{{ m.tanggal_mulai }}</td><td>{{ m.status }}</td>
+      <td>
+        <form method="post" action="{{ url_for('update_pemeliharaan', id_pemeliharaan=m.id_pemeliharaan) }}" class="d-flex gap-1">
+          <select name="status" class="form-select form-select-sm">
+            <option {% if m.status=='DIJADWALKAN' %}selected{% endif %}>DIJADWALKAN</option>
+            <option {% if m.status=='BERLANGSUNG' %}selected{% endif %}>BERLANGSUNG</option>
+            <option {% if m.status=='SELESAI' %}selected{% endif %}>SELESAI</option>
+          </select>
+          <button class="btn btn-sm btn-primary">Simpan</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+{% if user['group'] == 'admin' and user['role'] == 'ADMIN' %}
+<h5>Kelola Akun Petugas</h5>
+<form method="post" action="{{ url_for('tambah_petugas') }}" class="row g-2 mb-3">
+  <div class="col-md-2"><input name="nama" class="form-control" placeholder="Nama" required></div>
+  <div class="col-md-2"><input name="username" class="form-control" placeholder="Username" required></div>
+  <div class="col-md-2"><input name="no_hp" class="form-control" placeholder="No. HP" required></div>
+  <div class="col-md-2">
+    <select name="peran" class="form-select">
+      <option>KASIR</option><option>TEKNISI</option><option>ADMIN</option><option>MANAJER</option>
+    </select>
+  </div>
+  <div class="col-md-2"><input name="password" type="password" class="form-control" placeholder="Password" required></div>
+  <div class="col-md-2"><button class="btn btn-dark w-100">Tambah</button></div>
+</form>
+
+<table class="table table-sm table-bordered bg-white mb-4">
+  <thead>
+    <tr>
+      <th>ID</th><th>Nama</th><th>Username</th><th>Peran</th><th>Status</th><th>Ganti Sandi</th><th>Hapus</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for pt in petugas_list %}
+    <tr>
+      <td>{{ pt.id_petugas }}</td>
+      <td>{{ pt.nama }}</td>
+      <td>{{ pt.username }}</td>
+      <td>{{ pt.peran }}</td>
+      <td>{{ 'AKTIF' if pt.status_aktif else 'NONAKTIF' }}</td>
+      <td>
+        <form method="post" action="{{ url_for('ganti_password_petugas', id_petugas=pt.id_petugas) }}" class="d-flex gap-1">
+          <input type="password" name="password_baru" class="form-control form-control-sm" placeholder="Sandi baru" minlength="6" required>
+          <button class="btn btn-sm btn-secondary">Ubah</button>
+        </form>
+      </td>
+      <td>
+        {% if pt.id_petugas != user['id'] %}
+        <form method="post" action="{{ url_for('hapus_petugas', id_petugas=pt.id_petugas) }}" onsubmit="return confirm('Hapus akun {{ pt.username }}?');">
+          <button class="btn btn-sm btn-danger">Hapus</button>
+        </form>
+        {% else %}
+        <span class="text-muted small">Akun aktif</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}
